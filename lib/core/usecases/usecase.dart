@@ -1,0 +1,6 @@
+import 'package:emoria_anki_like/core/error/failures.dart';
+import 'package:fpdart/fpdart.dart';
+
+abstract interface class UseCase<SuccessType, Params> {
+  Future<Either<Failure,SuccessType>> call(Params param);
+}

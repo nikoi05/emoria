@@ -1,10 +1,10 @@
 import 'package:emoria_anki_like/config/assets/app_vectos.dart';
-import 'package:emoria_anki_like/config/routes/slide_page.dart';
+import 'package:emoria_anki_like/config/routes/app_routes.dart';
 import 'package:emoria_anki_like/config/theme/app_colors.dart';
 import 'package:emoria_anki_like/features/Landing/presentation/widgets/animation_init.dart';
 import 'package:emoria_anki_like/features/Landing/presentation/widgets/hoverbtn.dart';
-import 'package:emoria_anki_like/features/auth/presentation/pages/loginpage.dart';
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class LandingPage extends StatefulWidget {
   const LandingPage({super.key});
@@ -19,6 +19,21 @@ class _LandingPageState extends State<LandingPage> {
     fontWeight: FontWeight.w500,
     fontFamily: 'Comfortaa',
   );
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _redirectAuthenticatedUser();
+    });
+  }
+
+  void _redirectAuthenticatedUser() {
+    final session = Supabase.instance.client.auth.currentSession;
+    if (session == null || !mounted) return;
+
+    Navigator.of(context).pushReplacementNamed(AppRoutes.dashboard);
+  }
 
   Widget _featurePill({
     required IconData icon,
@@ -161,20 +176,71 @@ class _LandingPageState extends State<LandingPage> {
                   label: 'Track your learning progress',
                   delay: const Duration(milliseconds: 500),
                 ),
-                const SizedBox(height: 50),
+                const SizedBox(height: 44),
+                // Primary CTA - Get Started (Register)
                 AnimationWidget(
                   delay: const Duration(milliseconds: 640),
                   beginOffset: const Offset(0, 0.28),
                   child: HoverBtn(
                     text: 'Get Started',
                     icon: Icons.arrow_forward_rounded,
-                    width: 263,
-                    height: 67,
-                    fontSize: 20,
+                    width: 280,
+                    height: 64,
+                    fontSize: 19,
                     backgroundColor: const Color(0xFFD78989),
-                    // handle function
-                    onPressed: () { Navigator.of(context).push(SlidePageRoute(page: LoginPage()));
+                    onPressed: () {
+                      Navigator.of(context).pushNamed(AppRoutes.register);
                     },
+                  ),
+                ),
+                const SizedBox(height: 14),
+                // Secondary CTA - Log In
+                AnimationWidget(
+                  delay: const Duration(milliseconds: 720),
+                  beginOffset: const Offset(0, 0.28),
+                  child: Container(
+                    width: 280,
+                    height: 64,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.85),
+                        width: 2.2,
+                      ),
+
+                    ),
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: () {
+                          Navigator.of(context).pushNamed(AppRoutes.login);
+                        },
+                        borderRadius: BorderRadius.circular(18),
+                        child: Center(
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const SizedBox(width: 6),
+                              const Text(
+                                'Log In',
+                                style: TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w700,
+                                  fontFamily: 'Comfortaa',
+                                  color: Colors.white,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              const Icon(
+                                Icons.login_rounded,
+                                color: Colors.white,
+                                size: 22,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ],

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 class SlidePageRoute<T> extends PageRouteBuilder<T> {
   final Widget page;
 
-  SlidePageRoute({required this.page})
+  SlidePageRoute({required this.page, required RouteSettings settings})
       : super(
           transitionDuration: const Duration(milliseconds: 400),
           pageBuilder: (
