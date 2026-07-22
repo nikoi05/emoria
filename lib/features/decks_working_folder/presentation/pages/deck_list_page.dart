@@ -18,12 +18,14 @@ class DeckListPage extends StatefulWidget {
 }
 
 class _DeckListPageState extends State<DeckListPage> {
+  List<DeckEntity>? _visibleDecks;
+
   @override
   void initState() {
     super.initState();
-    context
-        .read<DeckBloc>()
-        .add(DeckGetDecks(parentDeckID: widget.parentDeckId));
+    context.read<DeckBloc>().add(
+      DeckGetDecks(parentDeckID: widget.parentDeckId),
+    );
   }
 
   void _confirmDelete(BuildContext context, DeckEntity deck) {
@@ -44,9 +46,7 @@ class _DeckListPageState extends State<DeckListPage> {
             style: FilledButton.styleFrom(backgroundColor: Colors.red),
             onPressed: () {
               Navigator.pop(dialogCtx);
-              context
-                  .read<DeckBloc>()
-                  .add(DeckDeleteDeck(id: deck.id));
+              context.read<DeckBloc>().add(DeckDeleteDeck(id: deck.id));
             },
             child: const Text('Delete'),
           ),
@@ -78,59 +78,44 @@ class _DeckListPageState extends State<DeckListPage> {
             // ── Body ──────────────────────────────────────────────────
             BlocConsumer<DeckBloc, DeckState>(
               listener: (context, state) {
+                if (state is DeckLoaded) {
+                  _visibleDecks = state.decks;
+                }
+
                 if (state is DeckDeleteSuccess) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Deck deleted')),
+                  ScaffoldMessenger.of(
+                    context,
+                  ).showSnackBar(const SnackBar(content: Text('Deck deleted')));
+                  context.read<DeckBloc>().add(
+                    DeckGetDecks(parentDeckID: widget.parentDeckId),
                   );
-                  context
-                      .read<DeckBloc>()
-                      .add(DeckGetDecks(parentDeckID: widget.parentDeckId));
                 }
                 if (state is DeckError) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(state.message)),
-                  );
+                  ScaffoldMessenger.of(
+                    context,
+                  ).showSnackBar(SnackBar(content: Text(state.message)));
                 }
               },
               builder: (context, state) {
+                final visibleDecks = state is DeckLoaded
+                    ? state.decks
+                    : _visibleDecks;
+
+                if (visibleDecks != null &&
+                    (state is DeckLoading ||
+                        state is DeckActionSuccess ||
+                        state is DeckDeleteSuccess)) {
+                  return _buildDeckList(visibleDecks);
+                }
+
                 if (state is DeckLoading || state is DeckInitial) {
                   return const SliverFillRemaining(
                     child: Center(child: CircularProgressIndicator()),
                   );
                 }
 
-                if (state is DeckLoaded) {
-                  if (state.decks.isEmpty) {
-                    return SliverFillRemaining(
-                      child: DeckEmptyState(
-                        onCreateTap: () => _openCreateDeck(context),
-                      ),
-                    );
-                  }
-
-                  return SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-                    sliver: SliverList.separated(
-                      itemCount: state.decks.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 12),
-                      itemBuilder: (context, index) {
-                        final deck = state.decks[index];
-                        return DeckEntityCard(
-                          deck: deck,
-                          onTap: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => BlocProvider.value(
-                                value: context.read<DeckBloc>(),
-                                child: DeckDetailPage(deck: deck),
-                              ),
-                            ),
-                          ),
-                          onDelete: () => _confirmDelete(context, deck),
-                        );
-                      },
-                    ),
-                  );
+                if (visibleDecks != null) {
+                  return _buildDeckList(visibleDecks);
                 }
 
                 // DeckError — show retry
@@ -139,8 +124,11 @@ class _DeckListPageState extends State<DeckListPage> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.error_outline,
-                            size: 48, color: Color(0xFFD78989)),
+                        const Icon(
+                          Icons.error_outline,
+                          size: 48,
+                          color: Color(0xFFD78989),
+                        ),
                         const SizedBox(height: 12),
                         Text(
                           state is DeckError
@@ -152,8 +140,8 @@ class _DeckListPageState extends State<DeckListPage> {
                         const SizedBox(height: 20),
                         FilledButton.icon(
                           onPressed: () => context.read<DeckBloc>().add(
-                              DeckGetDecks(
-                                  parentDeckID: widget.parentDeckId)),
+                            DeckGetDecks(parentDeckID: widget.parentDeckId),
+                          ),
                           icon: const Icon(Icons.refresh_rounded),
                           label: const Text('Retry'),
                           style: FilledButton.styleFrom(
@@ -181,10 +169,42 @@ class _DeckListPageState extends State<DeckListPage> {
     );
   }
 
+  Widget _buildDeckList(List<DeckEntity> decks) {
+    if (decks.isEmpty) {
+      return SliverFillRemaining(
+        child: DeckEmptyState(onCreateTap: () => _openCreateDeck(context)),
+      );
+    }
+
+    return SliverPadding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+      sliver: SliverList.separated(
+        itemCount: decks.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 12),
+        itemBuilder: (context, index) {
+          final deck = decks[index];
+          return DeckEntityCard(
+            deck: deck,
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => BlocProvider.value(
+                  value: context.read<DeckBloc>(),
+                  child: DeckDetailPage(deck: deck),
+                ),
+              ),
+            ),
+            onDelete: () => _confirmDelete(context, deck),
+          );
+        },
+      ),
+    );
+  }
+
   void _openCreateDeck(BuildContext context) {
     final bloc = context.read<DeckBloc>();
-    Navigator.pushNamed(context, AppRoutes.createDeck).then((_) {
-      if (mounted) {
+    Navigator.pushNamed(context, AppRoutes.createDeck).then((result) {
+      if (mounted && result == true) {
         bloc.add(DeckGetDecks(parentDeckID: widget.parentDeckId));
       }
     });
@@ -194,10 +214,7 @@ class _DeckListPageState extends State<DeckListPage> {
 // ── Rounded pink page header ─────────────────────────────────────────────────
 
 class _DeckPageHeader extends StatelessWidget {
-  const _DeckPageHeader({
-    required this.title,
-    required this.onBack,
-  });
+  const _DeckPageHeader({required this.title, required this.onBack});
 
   final String title;
   final VoidCallback onBack;
@@ -223,8 +240,11 @@ class _DeckPageHeader extends StatelessWidget {
           // Back button
           IconButton(
             onPressed: onBack,
-            icon: const Icon(Icons.arrow_back_ios_new_rounded,
-                color: Colors.white, size: 20),
+            icon: const Icon(
+              Icons.arrow_back_ios_new_rounded,
+              color: Colors.white,
+              size: 20,
+            ),
             padding: const EdgeInsets.only(left: 8),
           ),
           const SizedBox(width: 4),

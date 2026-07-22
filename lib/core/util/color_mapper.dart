@@ -19,32 +19,38 @@ class ColorMapper {
 
   /// Converts a [Color] to a JSON map with r, g, b, a (0–255 each).
   static Map<String, int> toJson(Color color) => {
-        'r': color.r.round(),
-        'g': color.g.round(),
-        'b': color.b.round(),
-        'a': color.a.round(),
-      };
+    'r': _channelToInt(color.r),
+    'g': _channelToInt(color.g),
+    'b': _channelToInt(color.b),
+    'a': _channelToInt(color.a),
+  };
 
   /// Reconstructs a [Color] from a JSON map produced by [toJson].
   static Color fromJson(Map<String, dynamic> json) => Color.fromARGB(
-        json['a'] as int,
-        json['r'] as int,
-        json['g'] as int,
-        json['b'] as int,
-      );
+    json['a'] as int,
+    json['r'] as int,
+    json['g'] as int,
+    json['b'] as int,
+  );
 
   /// Returns a CSS-style hex string e.g. `"#F58F7C"`.
   /// Pass `includeAlpha: true` to get `"#AAF58F7C"` format.
   static String toHex(Color color, {bool includeAlpha = false}) {
-    final r = color.r.round().toRadixString(16).padLeft(2, '0');
-    final g = color.g.round().toRadixString(16).padLeft(2, '0');
-    final b = color.b.round().toRadixString(16).padLeft(2, '0');
+    final r = _channelToHex(color.r);
+    final g = _channelToHex(color.g);
+    final b = _channelToHex(color.b);
     if (includeAlpha) {
-      final a = color.a.round().toRadixString(16).padLeft(2, '0');
+      final a = _channelToHex(color.a);
       return '#$a$r$g$b'.toUpperCase();
     }
     return '#$r$g$b'.toUpperCase();
   }
+
+  static int _channelToInt(double channel) =>
+      (channel.clamp(0.0, 1.0) * 255).round();
+
+  static String _channelToHex(double channel) =>
+      _channelToInt(channel).toRadixString(16).padLeft(2, '0');
 
   /// Parses a hex string (`"#F58F7C"` or `"F58F7C"`) into a [Color].
   static Color fromHex(String hex) {
@@ -77,7 +83,7 @@ class ColorMapper {
   /// }
   /// ```
   static Map<String, List<Map<String, dynamic>>> allPalettesToJson() {
-    final names  = ['sunset', 'ocean', 'forest'];
+    final names = ['sunset', 'ocean', 'forest'];
     final labels = [
       ['lightPgieach', 'softCoral', 'mutedApricot', 'terraCotta'],
       ['paleSky', 'seafoam', 'teal', 'deepNavy'],
@@ -86,17 +92,10 @@ class ColorMapper {
 
     return {
       for (var i = 0; i < CardPalettes.swatches.length; i++)
-        names[i]: List.generate(
-          CardPalettes.swatches[i].length,
-          (j) {
-            final color = CardPalettes.swatches[i][j];
-            return {
-              'name': labels[i][j],
-              'hex': toHex(color),
-              ...toJson(color),
-            };
-          },
-        ),
+        names[i]: List.generate(CardPalettes.swatches[i].length, (j) {
+          final color = CardPalettes.swatches[i][j];
+          return {'name': labels[i][j], 'hex': toHex(color), ...toJson(color)};
+        }),
     };
   }
 }

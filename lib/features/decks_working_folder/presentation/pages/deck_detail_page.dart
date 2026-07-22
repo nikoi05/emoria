@@ -1,3 +1,4 @@
+import 'package:emoria_anki_like/core/util/color_mapper.dart';
 import 'package:emoria_anki_like/features/decks_working_folder/domain/entities/deck_entity.dart';
 import 'package:emoria_anki_like/features/decks_working_folder/presentation/bloc/deck_bloc.dart';
 import 'package:flutter/material.dart';
@@ -8,21 +9,18 @@ class DeckDetailPage extends StatelessWidget {
 
   final DeckEntity deck;
 
-  static Color _accentFor(String name) {
-    const palette = [
-      Color(0xFF45A29E),
-      Color(0xFFE27D60),
-      Color(0xFF6C63FF),
-      Color(0xFFD78989),
-      Color(0xFF264653),
-      Color(0xFF2A9D8F),
-    ];
-    return palette[name.codeUnitAt(0) % palette.length];
+  static Color _accentFor(String hex) {
+    try{
+      return ColorMapper.fromHex(hex);
+
+    }catch(_){
+      return const Color(0xFFD78989);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final accent = _accentFor(deck.name);
+    final accent = _accentFor(deck.backgroundColor);
 
     return BlocListener<DeckBloc, DeckState>(
       listener: (context, state) {
